@@ -1,0 +1,28 @@
+[project]
+name = "dropbox"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Aniket Sonawane", email = "aniket.sonawane1734@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "authlib>=1.9.10",
+    "dotenv>=0.9.9",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+    "itsdangerous>=2.2.0",
+    "psycopg[binary]>=3.3.9",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.9",
+    "uvicorn>=0.55.0",
+]
+
+[project.scripts]
+dropbox = "dropbox:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
