@@ -11,7 +11,7 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_engine(Settings.DATABASE_URL,pool_pre_ping=True)
+engine = create_engine(Settings.DATABASE_URL,pool_pre_ping=True,hide_parameters=True)
 SessionLocal = sessionmaker(bind=engine,autoflush=True)
 
 def get_db():

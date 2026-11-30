@@ -23,6 +23,7 @@ def get_or_create_google_user(db: Session, google_user: dict) -> User:
 
         results = db.execute(select(User).where(User.google_sub == google_user["sub"]))
         user = results.scalar_one_or_none()
+        is_new_user = user is None
 
         if user is None:
             user = User(
@@ -32,7 +33,6 @@ def get_or_create_google_user(db: Session, google_user: dict) -> User:
                 picture=google_user.get("picture"),
             )
             db.add(user)
-            logger.info("New user account created")
 
         else:
             user.name = google_user.get("name")
@@ -41,8 +41,12 @@ def get_or_create_google_user(db: Session, google_user: dict) -> User:
 
         db.commit()
         db.refresh(user)
-
+        if is_new_user:
+            logger.info("New user account created")
+        else:
+            logger.debug("Existing user profile synchronized")
         return user
+    
     except SQLAlchemyError:
         db.rollback()
         raise

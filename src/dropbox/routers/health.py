@@ -24,7 +24,6 @@ def db_health(db: DBSession):
     try:
         result = db.execute(text("SELECT 1")).scalar()
         return {"database": "Connected !", "result": result}
-    except SQLAlchemyError as e:
-        logger.exception("Unabled to connect to db")
-        print("Unable to connect to db :", e)
+    except SQLAlchemyError:
+        logger.error("Database health check failed")
         raise HTTPException(status_code=503, detail="Database Unavailable")

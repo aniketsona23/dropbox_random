@@ -31,7 +31,7 @@ async def google_callback(request: Request):
         user = token.get("userinfo")
 
         if not user:
-            logger.error("Authentication failed : expired or malformed token")
+            logger.error("Google user information missing")
             raise HTTPException(status_code=401, detail="Authentication failed")
 
         user_id = await run_in_threadpool(authenticate_google_user, user)
@@ -39,12 +39,12 @@ async def google_callback(request: Request):
 
         request.session["user_id"] = user_id
 
-        logger.debug("Login Sucessful")
+        logger.info("Login Sucessful")
 
         return RedirectResponse(url=request.url_for("get_me"),status_code=303)
 
     except OAuthError as err:
-        logger.exception("Google authentication failed")
+        logger.warning("Google authentication failed")
         raise HTTPException(
             status_code=401, detail="Google authentication failed"
         ) from err
@@ -76,5 +76,5 @@ async def logout(request: Request):
         return {"message": "Not Authenticated"}
 
     request.session.clear()
-    logger.debug("Logout successful")
+    logger.info("Logout successful")
     return {"message": "Logged out successfully"}
