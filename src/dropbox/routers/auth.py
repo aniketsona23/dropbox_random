@@ -1,0 +1,70 @@
+from authlib.integrations.base_client import OAuthError
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import RedirectResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from dropbox.auth_util import oauth
+from dropbox.config import Settings
+from dropbox.dependencies import CurrentUser
+from dropbox.schemas.user import UserResponse
+from dropbox.services.user import authenticate_google_user
+
+auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@auth_router.get("/google/login")
+async def google_login(request: Request):
+    redirect_uri = Settings.API_BASE + "/auth/google/callback"
+
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
+@auth_router.get("/google/callback")
+async def google_callback(request: Request):
+    try:
+        token = await oauth.google.authorize_access_token(request)
+
+        user = token.get("userinfo")
+
+        if not user:
+            raise HTTPException(status_code=401, detail="Authentication failed")
+
+        user_id = await run_in_threadpool(authenticate_google_user, user)
+        request.session.clear()
+
+        request.session["user_id"] = user_id
+        # return RedirectResponse(Settings.API_BASE + "/auth/me")
+        return RedirectResponse(url=request.url_for("get_me"),status_code=303)
+
+    except OAuthError as err:
+        print("Error authentication :", err)
+        raise HTTPException(
+            status_code=401, detail="Google authentication failed"
+        ) from err
+
+    except ValueError as err:
+        raise HTTPException(
+            status_code=401, detail="Invalid Google user information"
+        ) from err
+
+    except SQLAlchemyError as err:
+        raise HTTPException(
+            status_code=500, detail="Database operation failed"
+        ) from err
+
+
+@auth_router.get("/me", response_model=UserResponse)
+async def get_me(user: CurrentUser):
+    return user
+
+
+@auth_router.post("/logout")
+async def logout(request: Request):
+    user_id = request.session.get("user_id")
+    if not user_id:
+        return {"message": "Not Authenticated"}
+
+    request.session.clear()
+
+    return {"message": "Logged out successfully"}
