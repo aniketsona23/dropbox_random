@@ -7,9 +7,9 @@ from dropbox.routers import auth_router, health_router
 
 setup_logging()
 
-app = FastAPI()
+app = FastAPI(title=settings.APP_NAME,debug = settings.DEBUG,version="1.0.0")
 
-app.add_middleware(SessionMiddleware, secret_key=settings.SESSION_SECRET_KEY)
+app.add_middleware(SessionMiddleware, secret_key=settings.SESSION_SECRET_KEY.get_secret_value())
 api_router = APIRouter(prefix="/api")
 
 api_router.include_router(health_router)

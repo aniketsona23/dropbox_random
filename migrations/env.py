@@ -11,7 +11,7 @@ from dropbox.database import Base
 config = context.config
 config.set_main_option(
     "sqlalchemy.url",
-    str(settings.DATABASE_URL).replace("%", "%%")
+    settings.DATABASE_URL.get_secret_value().replace("%", "%%")
 )
 
 # Interpret the config file for Python logging.
