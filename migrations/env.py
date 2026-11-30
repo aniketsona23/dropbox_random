@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from dropbox.config import Settings
+from dropbox.config import settings
 from dropbox.database import Base
 
 # this is the Alembic Config object, which provides
@@ -11,7 +11,7 @@ from dropbox.database import Base
 config = context.config
 config.set_main_option(
     "sqlalchemy.url",
-    str(Settings.DATABASE_URL).replace("%", "%%")
+    str(settings.DATABASE_URL).replace("%", "%%")
 )
 
 # Interpret the config file for Python logging.

@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.auth_util import oauth
-from dropbox.config import Settings
+from dropbox.config import settings
 from dropbox.dependencies import CurrentUser
 from dropbox.schemas.user import UserResponse
 from dropbox.services.user import authenticate_google_user
@@ -16,9 +16,10 @@ auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 logger = logging.getLogger(__name__)
 
+
 @auth_router.get("/google/login")
 async def google_login(request: Request):
-    redirect_uri = Settings.API_BASE + "/auth/google/callback"
+    redirect_uri = settings.API_BASE + "/auth/google/callback"
 
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
@@ -41,7 +42,7 @@ async def google_callback(request: Request):
 
         logger.info("Login Sucessful")
 
-        return RedirectResponse(url=request.url_for("get_me"),status_code=303)
+        return RedirectResponse(url=request.url_for("get_me"), status_code=303)
 
     except OAuthError as err:
         logger.warning("Google authentication failed")

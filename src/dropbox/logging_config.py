@@ -1,9 +1,11 @@
 import logging
 
+from dropbox.config import settings
+
 
 def setup_logging() ->None:
     logging.basicConfig(
-        level=logging.INFO,
+        level=settings.LOG_LEVEL,
         format=(
             "%(asctime)s | "
             "%(levelname)s | "

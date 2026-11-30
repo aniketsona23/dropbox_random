@@ -1,16 +1,25 @@
-import os
+from typing import Literal
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
-class Settings:
-    API_BASE = os.getenv("API_BASE_URL","http://localhost:8000/api")
-    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
-    GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
-    SESSION_SECRET_KEY=  os.getenv("SESSION_SECRET_KEY")
-    DATABASE_URL  = os.getenv("DATABASE_URL")
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-if not all([Settings.GOOGLE_CLIENT_ID,Settings.GOOGLE_CLIENT_SECRET,Settings.DATABASE_URL,Settings.SESSION_SECRET_KEY]):
-    raise ValueError("All config variables not found !")
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+    APP_NAME: str = "AnkyBox"
+    ENVIRONMENT: Literal["development", "production", "testing"] = "development"
+    DEBUG: bool = False
+    LOG_LEVEL: Literal["INFO", "CRITICAL", "DEBUG", "WARNING", "ERROR"] = "INFO"
+    API_BASE_URL: str = "http://localhost:8000/api"
+    GOOGLE_CLIENT_ID: SecretStr
+    GOOGLE_CLIENT_SECRET: SecretStr
+    SESSION_SECRET_KEY: SecretStr
+    DATABASE_URL: SecretStr
+
+
+settings = Settings()
