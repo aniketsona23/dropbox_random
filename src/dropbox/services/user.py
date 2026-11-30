@@ -1,9 +1,13 @@
+import logging
+
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from dropbox.database import SessionLocal
 from dropbox.models import User
+
+logger = logging.getLogger(__name__)
 
 
 def authenticate_google_user(google_user: dict) -> str:
@@ -28,6 +32,7 @@ def get_or_create_google_user(db: Session, google_user: dict) -> User:
                 picture=google_user.get("picture"),
             )
             db.add(user)
+            logger.info("New user account created")
 
         else:
             user.name = google_user.get("name")
@@ -38,7 +43,6 @@ def get_or_create_google_user(db: Session, google_user: dict) -> User:
         db.refresh(user)
 
         return user
-    except SQLAlchemyError as e:
+    except SQLAlchemyError:
         db.rollback()
-        print("Error fetching user :", e)
         raise

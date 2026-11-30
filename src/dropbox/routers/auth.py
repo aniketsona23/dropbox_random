@@ -1,3 +1,5 @@
+import logging
+
 from authlib.integrations.base_client import OAuthError
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
@@ -12,6 +14,7 @@ from dropbox.services.user import authenticate_google_user
 
 auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+logger = logging.getLogger(__name__)
 
 @auth_router.get("/google/login")
 async def google_login(request: Request):
@@ -28,27 +31,33 @@ async def google_callback(request: Request):
         user = token.get("userinfo")
 
         if not user:
+            logger.error("Authentication failed : expired or malformed token")
             raise HTTPException(status_code=401, detail="Authentication failed")
 
         user_id = await run_in_threadpool(authenticate_google_user, user)
         request.session.clear()
 
         request.session["user_id"] = user_id
-        # return RedirectResponse(Settings.API_BASE + "/auth/me")
+
+        logger.debug("Login Sucessful")
+
         return RedirectResponse(url=request.url_for("get_me"),status_code=303)
 
     except OAuthError as err:
-        print("Error authentication :", err)
+        logger.exception("Google authentication failed")
         raise HTTPException(
             status_code=401, detail="Google authentication failed"
         ) from err
 
     except ValueError as err:
+        logger.exception("Invalid Google user information")
+
         raise HTTPException(
             status_code=401, detail="Invalid Google user information"
         ) from err
 
     except SQLAlchemyError as err:
+        logger.exception("Database operation failed")
         raise HTTPException(
             status_code=500, detail="Database operation failed"
         ) from err
@@ -63,8 +72,9 @@ async def get_me(user: CurrentUser):
 async def logout(request: Request):
     user_id = request.session.get("user_id")
     if not user_id:
+        logger.warning("User not authenticated")
         return {"message": "Not Authenticated"}
 
     request.session.clear()
-
+    logger.debug("Logout successful")
     return {"message": "Logged out successfully"}

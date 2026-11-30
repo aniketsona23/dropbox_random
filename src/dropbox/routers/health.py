@@ -1,9 +1,13 @@
+import logging
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.database import DBSession
+
+logger = logging.getLogger(__name__)
+
 
 health_router = APIRouter(
     prefix="/health",
@@ -12,7 +16,6 @@ health_router = APIRouter(
 
 @health_router.get("/")
 def greet():
-    print("hello")
     return {"message": "Welcome to ankybox !"}
 
 
@@ -22,5 +25,6 @@ def db_health(db: DBSession):
         result = db.execute(text("SELECT 1")).scalar()
         return {"database": "Connected !", "result": result}
     except SQLAlchemyError as e:
+        logger.exception("Unabled to connect to db")
         print("Unable to connect to db :", e)
         raise HTTPException(status_code=503, detail="Database Unavailable")
