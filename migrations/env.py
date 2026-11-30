@@ -3,6 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import dropbox.models  # noqa: F401
 from dropbox.config import settings
 from dropbox.database import Base
 
