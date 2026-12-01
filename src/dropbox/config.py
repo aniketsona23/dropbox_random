@@ -1,6 +1,7 @@
-from typing import Literal
+from typing import Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +33,63 @@ class Settings(BaseSettings):
     @property
     def SESSION_COOKIE_SECURE(self) -> bool:
         return self.ENVIRONMENT == "production"
+
+    @field_validator("SESSION_SECRET_KEY")
+    @classmethod
+    def validate_session_secret(cls, value: SecretStr) -> SecretStr:
+        if len(value.get_secret_value()) < 32:
+            raise ValueError("Session secret must contain at least 32 characters")
+
+        return value
+
+    @field_validator("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DATABASE_URL")
+    @classmethod
+    def validate_non_empty_secret(
+        cls, value: SecretStr, info: ValidationInfo
+    ) -> SecretStr:
+        if not value.get_secret_value().strip():
+            raise ValueError(f"Configuration value ({info.field_name}) cannot be empty")
+        return value
+
+    @model_validator(mode="after")
+    def validate_production_settings(self) -> Self:
+        if self.ENVIRONMENT == "production" and self.DEBUG:
+            raise ValueError("Debug mode cannot be enabled in production")
+
+        if self.SESSION_SAME_SITE != "lax":
+            raise ValueError("SESSION_SAME_SITE cannot be strict or None")
+
+        if self.ENVIRONMENT == "production":
+            url = urlsplit(self.API_BASE_URL)
+            if url.scheme != "https":
+                raise ValueError("API URL should be in https in production.")
+
+        return self
+
+    @field_validator("API_BASE_URL")
+    @classmethod
+    def validate_api_url(cls, value: str) -> str:
+        url = urlsplit(value)
+        if not url.hostname:
+            raise ValueError("Malformed API URL : No hostname found")
+
+        if url.scheme not in ["http", "https"]:
+            raise ValueError(
+                "Malformed API URL : Invalid scheme  | Allowed : [http,https]"
+            )
+
+        if url.username is not None or url.password is not None:
+            raise ValueError("API URL cannot contain credentials")
+
+        if url.query or url.fragment:
+            raise ValueError("API URL cannot contain queries or fragments")
+
+        if url.path.rstrip("/") != "/api":
+            raise ValueError("Malformed API URL : Path should end with /api")
+
+        _ = url.port
+
+        return value.rstrip("/")
 
 
 settings = Settings()
