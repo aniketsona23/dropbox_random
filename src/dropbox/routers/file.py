@@ -1,3 +1,4 @@
+from logging import getLogger
 from typing import Annotated
 from uuid import UUID
 
@@ -11,6 +12,8 @@ from dropbox.services.exceptions import FolderNotFoundError
 from dropbox.services.file import upload_file
 from dropbox.storage.exceptions import FileTooLargeError
 
+logger = getLogger(__name__)
+
 file_router = APIRouter(prefix="/files", tags=["Files"])
 
 
@@ -23,7 +26,7 @@ def upload(
 ):
     filename = file.filename
 
-    if not filename or not filename.strip() or len(filename) > 256:
+    if not filename or not filename.strip() or len(filename) > 255:
         raise HTTPException(status_code=400, detail="Invalid Filename")
 
     mime_type = file.content_type or "application/octet-stream"
@@ -36,18 +39,24 @@ def upload(
             owner_id=user.id,
             filename=filename,
             mime_type=mime_type,
-            source=file,
+            source=file.file,
             folder_id=folder_id,
         )
 
-    except FileTooLargeError:
-        raise HTTPException(status_code=413, detail="File size too large")
+    except FileTooLargeError as err:
+        logger.exception("File size too large ")
+        raise HTTPException(status_code=413, detail="File size too large") from err
 
-    except FolderNotFoundError:
-        raise HTTPException(status_code=404, detail="Folder not found")
+    except FolderNotFoundError as err:
+        logger.exception("Folder not found")
+        raise HTTPException(status_code=404, detail="Folder not found") from err
 
-    except SQLAlchemyError:
-        raise HTTPException(status_code=500, detail="Error while saving to database")
+    except SQLAlchemyError as err:
+        logger.exception("Failed to save file Metdata")
+        raise HTTPException(
+            status_code=500, detail="Error while saving to database"
+        ) from err
 
-    except OSError:
-        raise HTTPException(status_code=500, detail="Failed to save file")
+    except OSError as err:
+        logger.exception("File storage operation failed")
+        raise HTTPException(status_code=500, detail="Failed to save file") from err

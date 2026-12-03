@@ -1,3 +1,4 @@
+from logging import getLogger
 from typing import BinaryIO
 from uuid import UUID, uuid4
 
@@ -7,6 +8,8 @@ from sqlalchemy.orm import Session
 from dropbox.models import File, Folder
 from dropbox.services.exceptions import FolderNotFoundError
 from dropbox.storage import local_storage
+
+logger = getLogger(__name__)
 
 
 def upload_file(
@@ -42,11 +45,12 @@ def upload_file(
         db.add(file)
         db.commit()
 
-    except:
+    except Exception:
+        logger.exception("Failed to save file")
         db.rollback()
         local_storage.delete(storage_key)
         raise
 
     db.refresh(file)
-
+    logger.info("File uploaded successfully")
     return file

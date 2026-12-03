@@ -15,4 +15,4 @@ class FileResponse(BaseModel):
     mime_type: str
 
     created_at: datetime
-    update_at: datetime
+    updated_at: datetime
