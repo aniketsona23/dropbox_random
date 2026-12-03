@@ -46,11 +46,21 @@ def upload_file(
         db.commit()
 
     except Exception:
-        logger.exception("Failed to save file")
         db.rollback()
         local_storage.delete(storage_key)
         raise
 
     db.refresh(file)
     logger.info("File uploaded successfully")
+    return file
+
+
+def get_file(db: Session, file_id: UUID, owner_id: UUID) -> File:
+    file = db.scalar(select(File).where(File.id == file_id, File.owner_id == owner_id))
+
+    if file is None:
+        raise FileNotFoundError()    
+
+    logger.debug("File metadata found")
+
     return file

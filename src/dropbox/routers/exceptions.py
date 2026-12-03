@@ -1,0 +1,2 @@
+class FilePhysicalNotFound(Exception):
+    pass
