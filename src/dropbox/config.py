@@ -33,7 +33,7 @@ class Settings(BaseSettings):
 
     STORAGE_ROOT: Path = ROOT_DIR / "storage"
     FILE_CHUNK_SIZE: int = Field(default=1024 * 1024, gt=0)
-    MAX_FILE_SIZE: int = Field(default=100 * 1024 * 2024, gt=0)
+    MAX_FILE_SIZE: int = Field(default=100 * 1024 * 1024, gt=0)
 
     @property
     def SESSION_COOKIE_SECURE(self) -> bool:

@@ -19,6 +19,7 @@ class LocalStorage:
     def save(self, storage_key: str, source: BinaryIO) -> int:
         dest_path = self.get_path(storage_key)
         total_bytes = 0
+        created = False
         try:
             with open(dest_path, "xb") as destination:
                 created = True
@@ -39,7 +40,7 @@ class LocalStorage:
         return total_bytes
 
     def exists(self, storage_key: str) -> bool:
-        return self.get_path(storage_key).isfile()
+        return self.get_path(storage_key).is_file()
 
     def delete(self, storage_key: str) -> None:
         self.get_path(storage_key).unlink(missing_ok=True)
