@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
@@ -13,7 +14,7 @@ class Settings(BaseSettings):
         hide_input_in_errors=True,
     )
     APP_NAME: str = "AnkyBox"
-
+    ROOT_DIR: Path = Path(__file__).parent.parent.parent
     ENVIRONMENT: Literal["development", "production", "testing"] = "development"
     DEBUG: bool = False
     LOG_LEVEL: Literal["INFO", "CRITICAL", "DEBUG", "WARNING", "ERROR"] = "INFO"
@@ -29,6 +30,10 @@ class Settings(BaseSettings):
     SESSION_SAME_SITE: Literal["lax", "strict", "none"] = "lax"
     SESSION_COOKIE_NAME: str = "ankybox_session"
     SESSION_MAX_AGE: int = Field(default=604800, gt=0)
+
+    STORAGE_ROOT: Path = ROOT_DIR / "storage"
+    FILE_CHUNK_SIZE: int = Field(default=1024 * 1024, gt=0)
+    MAX_FILE_SIZE: int = Field(default=100 * 1024 * 2024, gt=0)
 
     @property
     def SESSION_COOKIE_SECURE(self) -> bool:
