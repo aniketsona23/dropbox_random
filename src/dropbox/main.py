@@ -3,7 +3,13 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from dropbox.config import settings
 from dropbox.logging_config import setup_logging
-from dropbox.routers import auth_router, file_router, folder_router, health_router
+from dropbox.routers import (
+    auth_router,
+    explorer_router,
+    file_router,
+    folder_router,
+    health_router,
+)
 
 setup_logging()
 
@@ -23,5 +29,6 @@ api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(file_router)
 api_router.include_router(folder_router)
+api_router.include_router(explorer_router)
 
 app.include_router(api_router)

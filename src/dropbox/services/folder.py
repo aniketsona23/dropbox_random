@@ -12,7 +12,7 @@ logger = getLogger(__name__)
 
 def create_folder(
     db: Session, owner_id: UUID, foldername: str, parent_id: UUID | None = None
-):
+) -> Folder:
 
     if parent_id is not None:
         get_folder(db=db, folder_id=parent_id, owner_id=owner_id)
@@ -65,3 +65,23 @@ def list_folders(
         .order_by(Folder.name)
     )
     return list(db.scalars(statement).all())
+
+
+def get_breadcumbs(
+    db: Session, owner_id: UUID, folder_id: UUID | None = None
+) -> list[Folder]:
+    breadcrumbs: list[Folder] = []
+    visited: set[UUID] = set()
+
+    while folder_id is not None:
+        folder = get_folder(db=db, owner_id=owner_id, folder_id=folder_id)
+
+        if folder_id in visited:
+            raise ValueError("Circular dependency")
+        breadcrumbs.append(folder)
+
+        folder_id = folder.parent_id
+        visited.add(folder_id)
+
+    breadcrumbs.reverse()
+    return breadcrumbs
