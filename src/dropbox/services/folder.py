@@ -1,0 +1,67 @@
+from logging import getLogger
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from dropbox.models import Folder
+from dropbox.services.exceptions import FolderAlreadyExists, FolderNotFoundError
+
+logger = getLogger(__name__)
+
+
+def create_folder(
+    db: Session, owner_id: UUID, foldername: str, parent_id: UUID | None = None
+):
+
+    if parent_id is not None:
+        get_folder(db=db, folder_id=parent_id, owner_id=owner_id)
+
+    existing_folder = db.scalar(
+        select(Folder).where(
+            Folder.name == foldername,
+            Folder.owner_id == owner_id,
+            Folder.parent_id == parent_id,
+        )
+    )
+
+    if existing_folder:
+        raise FolderAlreadyExists("Folder with same name exists")
+
+    try:
+        folder = Folder(owner_id=owner_id, name=foldername, parent_id=parent_id)
+        db.add(folder)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(folder)
+
+    logger.info("Created Folder Successfully")
+    return folder
+
+
+def get_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder:
+    folder = db.scalar(
+        select(Folder).where(Folder.id == folder_id, Folder.owner_id == owner_id)
+    )
+
+    if not folder:
+        raise FolderNotFoundError("Folder not found")
+
+    return folder
+
+
+def list_folders(
+    db: Session, owner_id: UUID, parent_id: UUID | None = None
+) -> list[Folder]:
+    if parent_id is not None:
+        get_folder(db=db, folder_id=parent_id, owner_id=owner_id)
+
+    statement = (
+        select(Folder)
+        .where(Folder.owner_id == owner_id, Folder.id == parent_id)
+        .order_by(Folder.name)
+    )
+    return list(db.scalars(statement).all())

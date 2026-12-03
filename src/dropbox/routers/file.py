@@ -65,7 +65,7 @@ def upload(
         raise HTTPException(status_code=500, detail="Failed to save file") from err
 
 
-@file_router.get("{file_id}/download")
+@file_router.get("/{file_id}/download")
 def download(file_id: UUID, user: CurrentUser, db: DBSession):
     try:
         file = get_file(db=db, file_id=file_id, owner_id=user.id)
@@ -82,12 +82,12 @@ def download(file_id: UUID, user: CurrentUser, db: DBSession):
         )
 
     except FileMetadataNotFound as err:
-        raise HTTPException(status_code=404, detail="File metdata not found") from err
+        logger.warning("File metadata not found")
+        raise HTTPException(status_code=404, detail="File metadata not found") from err
 
     except FilePhysicalNotFound as err:
-        raise HTTPException(
-            status_code=500, detail="File physically not found"
-        ) from err
+        logger.error("Physical file missing from storage")
+        raise HTTPException(status_code=500, detail="File content unavailable") from err
 
     except SQLAlchemyError as err:
         raise HTTPException(

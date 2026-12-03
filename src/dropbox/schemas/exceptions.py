@@ -1,0 +1,2 @@
+class InvalidFileName(Exception):
+    pass

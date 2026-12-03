@@ -3,3 +3,6 @@ class FolderNotFoundError(Exception):
 
 class FileMetadataNotFound(Exception):
     pass
+
+class FolderAlreadyExists(Exception):
+    pass
