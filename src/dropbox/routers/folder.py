@@ -5,13 +5,18 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
-from dropbox.schemas.common import RenameRequest
+from dropbox.schemas.common import MoveRequest, RenameRequest
 from dropbox.schemas.folder import FolderCreate, FolderResponse
-from dropbox.services.exceptions import FolderAlreadyExists, FolderNotFoundError
+from dropbox.services.exceptions import (
+    FolderAlreadyExists,
+    FolderNotFoundError,
+    InvalidFolderMove,
+)
 from dropbox.services.folder import (
     create_folder,
     get_folder,
     list_folders,
+    move_folder,
     rename_folder,
 )
 
@@ -64,18 +69,54 @@ def retrieve(folder_id: UUID, db: DBSession, user: CurrentUser):
             status_code=500, detail="Database Operation failed"
         ) from err
 
-@folder_router.patch("/{folder_id}/rename",response_model=FolderResponse)
-def rename(folder_id:UUID,data:RenameRequest,user :CurrentUser,db:DBSession):
+
+@folder_router.patch("/{folder_id}/rename", response_model=FolderResponse)
+def rename(folder_id: UUID, data: RenameRequest, user: CurrentUser, db: DBSession):
 
     try:
-        return rename_folder(db=db,owner_id=user.id,folder_id = folder_id,new_name=data.name)
+        return rename_folder(
+            db=db, owner_id=user.id, folder_id=folder_id, new_name=data.name
+        )
 
     except FolderAlreadyExists as err:
-        raise HTTPException(status_code=409,detail="Folder name already exists") from err
+        raise HTTPException(
+            status_code=409, detail="Folder name already exists"
+        ) from err
+
+    except FolderNotFoundError as err:
+        raise HTTPException(status_code=404, detail="Folder not found") from err
 
     except ValueError as err:
-        raise HTTPException("Invalid name") from err
+        raise HTTPException(status_code=400, detail="Invalid name") from err
 
-    except SQLAlchemyError  as err:
-        raise HTTPException("Database Operation failed") from err
+    except SQLAlchemyError as err:
+        raise HTTPException(
+            status_code=500, detail="Database Operation failed"
+        ) from err
 
+
+@folder_router.patch("/{folder_id}/move", response_model=FolderResponse)
+def move(folder_id: UUID, data: MoveRequest, user: CurrentUser, db: DBSession):
+    try:
+        return move_folder(
+            db=db, owner_id=user.id, folder_id=folder_id, dest_id=data.destination_id
+        )
+    except FolderAlreadyExists as err:
+        raise HTTPException(
+            status_code=409, detail="File Already exists at destination with same name"
+        ) from err
+
+    except FolderNotFoundError as err:
+        raise HTTPException(
+            status_code=404, detail="File not found in database"
+        ) from err
+
+    except InvalidFolderMove as err:
+        raise HTTPException(
+            status_code=409, detail="Folder cannot be moved to subdirectories"
+        ) from err
+
+    except SQLAlchemyError as err:
+        raise HTTPException(
+            status_code=500, detail="Database Operation Failed"
+        ) from err

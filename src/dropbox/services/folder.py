@@ -9,6 +9,7 @@ from dropbox.services.exceptions import (
     FolderAlreadyExists,
     FolderCycleError,
     FolderNotFoundError,
+    InvalidFolderMove,
 )
 
 logger = getLogger(__name__)
@@ -118,6 +119,49 @@ def rename_folder(
     except Exception:
         if does_exists:
             logger.warning("Same folder already exists")
+        db.rollback()
+
+        raise
+
+    db.refresh(folder)
+
+    return folder
+
+
+def move_folder(
+    db: Session, owner_id: UUID, folder_id: UUID, dest_id: UUID | None = None
+) -> Folder:
+    try:
+        folder = get_folder(db=db, folder_id=folder_id, owner_id=owner_id)
+        if folder.parent_id == dest_id:
+            return folder
+
+        if dest_id is not None:
+            ancestors = get_breadcrumbs(db=db, owner_id=owner_id, folder_id=dest_id)
+            if any(folder.id == folder_id for folder in ancestors):
+                raise InvalidFolderMove("Cannot move folder into it's subdirectories")
+
+        does_exists = db.scalar(
+            select(Folder.name).where(
+                Folder.owner_id == owner_id,
+                Folder.parent_id == dest_id,
+                Folder.name == folder.name,
+                Folder.id != folder.id,
+            )
+        )
+
+        if does_exists:
+            raise FolderAlreadyExists(
+                "Folder with same name already exists at destination"
+            )
+
+        folder.parent_id = dest_id
+        db.commit()
+
+    except Exception:
+        if does_exists:
+            logger.warning("Same folder already exists")
+        db.rollback()
 
         raise
 

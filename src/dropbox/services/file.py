@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dropbox.models import File
-from dropbox.services.exceptions import FileMetadataNotFound, FolderNotFoundError
+from dropbox.services.exceptions import FileAlreadyExists, FileMetadataNotFound
 from dropbox.services.folder import get_folder
 from dropbox.storage import local_storage
 
@@ -22,10 +22,7 @@ def upload_file(
     folder_id: UUID | None = None,
 ) -> File:
     if folder_id is not None:
-        folder = get_folder(db=db, folder_id=folder_id, owner_id=owner_id)
-
-        if folder is None:
-            raise FolderNotFoundError("Folder not Found")
+        get_folder(db=db, folder_id=folder_id, owner_id=owner_id)
 
     storage_key = str(uuid4())
 
@@ -105,7 +102,45 @@ def rename_file(db: Session, owner_id: UUID, file_id: UUID, new_name: str) -> Fi
     except Exception:
         if does_exists:
             logger.warning("Same filename already exists")
+        db.rollback()
+        raise
 
+    db.refresh(file)
+
+    return file
+
+
+def move_file(
+    db: Session, owner_id: UUID, file_id: UUID, dest_id: UUID | None = None
+) -> File:
+    does_exists = None
+    try:
+        file = get_file(db=db, file_id=file_id, owner_id=owner_id)
+        
+
+        if dest_id is not None:
+            get_folder(db=db, folder_id=dest_id, owner_id=owner_id)
+
+        if file.folder_id == dest_id:
+                    return file
+        
+        does_exists = db.scalar(
+            select(File.name).where(
+                File.owner_id == owner_id,
+                File.folder_id == dest_id,
+                File.name == file.name,
+                File.id != file.id,
+            )
+        )
+
+        if does_exists:
+            raise FileAlreadyExists("File with same name exists at destination")
+
+        file.folder_id = dest_id
+        db.commit()
+
+    except Exception:
+        db.rollback()
         raise
 
     db.refresh(file)
