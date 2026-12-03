@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dropbox.models import File, Folder
-from dropbox.services.exceptions import FolderNotFoundError
+from dropbox.services.exceptions import FileMetadataNotFound, FolderNotFoundError
 from dropbox.storage import local_storage
 
 logger = getLogger(__name__)
@@ -59,7 +59,7 @@ def get_file(db: Session, file_id: UUID, owner_id: UUID) -> File:
     file = db.scalar(select(File).where(File.id == file_id, File.owner_id == owner_id))
 
     if file is None:
-        raise FileNotFoundError()    
+        raise FileMetadataNotFound()    
 
     logger.debug("File metadata found")
 
