@@ -5,9 +5,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
+from dropbox.schemas.common import RenameRequest
 from dropbox.schemas.folder import FolderCreate, FolderResponse
 from dropbox.services.exceptions import FolderAlreadyExists, FolderNotFoundError
-from dropbox.services.folder import create_folder, get_folder, list_folders
+from dropbox.services.folder import (
+    create_folder,
+    get_folder,
+    list_folders,
+    rename_folder,
+)
 
 folder_router = APIRouter(prefix="/folders", tags=["Folders"])
 
@@ -57,3 +63,19 @@ def retrieve(folder_id: UUID, db: DBSession, user: CurrentUser):
         raise HTTPException(
             status_code=500, detail="Database Operation failed"
         ) from err
+
+@folder_router.patch("/{folder_id}/rename",response_model=FolderResponse)
+def rename(folder_id:UUID,data:RenameRequest,user :CurrentUser,db:DBSession):
+
+    try:
+        return rename_folder(db=db,owner_id=user.id,folder_id = folder_id,new_name=data.name)
+
+    except FolderAlreadyExists as err:
+        raise HTTPException(status_code=409,detail="Folder name already exists") from err
+
+    except ValueError as err:
+        raise HTTPException("Invalid name") from err
+
+    except SQLAlchemyError  as err:
+        raise HTTPException("Database Operation failed") from err
+

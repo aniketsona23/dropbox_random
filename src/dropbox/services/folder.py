@@ -78,10 +78,9 @@ def get_breadcrumbs(
     visited: set[UUID] = set()
 
     while folder_id is not None:
-
         if folder_id in visited:
             raise FolderCycleError("Circular dependency")
-        
+
         visited.add(folder_id)
         folder = get_folder(db=db, owner_id=owner_id, folder_id=folder_id)
         breadcrumbs.append(folder)
@@ -90,3 +89,38 @@ def get_breadcrumbs(
 
     breadcrumbs.reverse()
     return breadcrumbs
+
+
+def rename_folder(
+    db: Session, owner_id: UUID, folder_id: UUID, new_name: str
+) -> Folder:
+    does_exists = None
+    try:
+        folder = get_folder(db=db, folder_id=folder_id, owner_id=owner_id)
+        if folder.name == new_name:
+            return folder
+
+        does_exists = db.scalar(
+            select(Folder.name).where(
+                Folder.owner_id == owner_id,
+                Folder.parent_id == folder.parent_id,
+                Folder.name == new_name,
+                Folder.id != folder.id,
+            )
+        )
+
+        if does_exists:
+            raise FolderAlreadyExists()
+
+        folder.name = new_name
+        db.commit()
+
+    except Exception:
+        if does_exists:
+            logger.warning("Same folder already exists")
+
+        raise
+
+    db.refresh(folder)
+
+    return folder

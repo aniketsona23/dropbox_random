@@ -78,3 +78,36 @@ def list_files(
     )
 
     return list(db.scalars(statement).all())
+
+
+def rename_file(db: Session, owner_id: UUID, file_id: UUID, new_name: str) -> File:
+    does_exists = None
+    try:
+        file = get_file(db=db, file_id=file_id, owner_id=owner_id)
+        if file.name == new_name:
+            return file
+
+        does_exists = db.scalar(
+            select(File.name).where(
+                File.owner_id == owner_id,
+                File.folder_id == file.folder_id,
+                File.name == new_name,
+                File.id != file.id,
+            )
+        )
+
+        if does_exists:
+            raise FileExistsError()
+
+        file.name = new_name
+        db.commit()
+
+    except Exception:
+        if does_exists:
+            logger.warning("Same filename already exists")
+
+        raise
+
+    db.refresh(file)
+
+    return file

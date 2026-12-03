@@ -1,10 +1,9 @@
-import re
 import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from dropbox.schemas.exceptions import InvalidFileName
+from dropbox.schemas.validators import validate_resource_name
 
 
 class FolderResponse(BaseModel):
@@ -26,15 +25,4 @@ class FolderCreate(BaseModel):
     @field_validator("name")
     @classmethod
     def validate_folder_name(cls, value: str) -> str:
-        value = value.strip()
-
-        if not value:
-            raise ValueError("Folder name cannot be empty")
-
-        if value in (".", ".."):
-            raise ValueError("Invalid folder name")
-
-        if any(char in value for char in ("/", "\\", "\x00")):
-            raise ValueError("Folder name contains invalid characters")
-
-        return value
+        return validate_resource_name(value)

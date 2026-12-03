@@ -9,9 +9,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
 from dropbox.routers.exceptions import FilePhysicalNotFound
+from dropbox.schemas.common import RenameRequest
 from dropbox.schemas.file import FileResponse
 from dropbox.services.exceptions import FileMetadataNotFound, FolderNotFoundError
-from dropbox.services.file import get_file, upload_file
+from dropbox.services.file import get_file, rename_file, upload_file
 from dropbox.storage import local_storage
 from dropbox.storage.exceptions import FileTooLargeError
 
@@ -93,3 +94,21 @@ def download(file_id: UUID, user: CurrentUser, db: DBSession):
         raise HTTPException(
             status_code=500, detail="Database operations failed"
         ) from err
+
+
+
+@file_router.patch("/{file_id}/rename",response_model=FileResponse)
+def rename(file_id:UUID,data:RenameRequest,user :CurrentUser,db:DBSession):
+
+    try:
+        return rename_file(db=db,owner_id=user.id,file_id = file_id,new_name=data.name)
+
+    except FileExistsError as err:
+        raise HTTPException(status_code=409,detail="File name already exists") from err
+
+    except ValueError as err:
+        raise HTTPException("Invalid name") from err
+
+    except SQLAlchemyError  as err:
+        raise HTTPException("Database Operation failed") from err
+
