@@ -6,3 +6,6 @@ class FileMetadataNotFound(Exception):
 
 class FolderAlreadyExists(Exception):
     pass
+
+class FolderCycleError(Exception):
+    pass

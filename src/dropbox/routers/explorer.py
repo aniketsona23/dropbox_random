@@ -6,7 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
 from dropbox.schemas.explorer import ExplorerResponse
-from dropbox.services.exceptions import FolderNotFoundError
+from dropbox.services.exceptions import FolderCycleError, FolderNotFoundError
 from dropbox.services.explorer import get_directory_contents
 
 explorer_router = APIRouter(prefix="/explorer", tags=["Explorer"])
@@ -25,7 +25,7 @@ def explore(db: DBSession, user: CurrentUser, folder_id: UUID | None = None):
             status_code=500, detail="Database Operation Failed"
         ) from err
 
-    except ValueError:
+    except FolderCycleError as err:
         raise HTTPException(
             status_code=500, detail="Circular dependency in folders path"
-        )
+        ) from err

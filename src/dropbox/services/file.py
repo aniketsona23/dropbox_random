@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from dropbox.models import File, Folder
+from dropbox.models import File
 from dropbox.services.exceptions import FileMetadataNotFound, FolderNotFoundError
 from dropbox.services.folder import get_folder
 from dropbox.storage import local_storage
@@ -22,9 +22,7 @@ def upload_file(
     folder_id: UUID | None = None,
 ) -> File:
     if folder_id is not None:
-        folder = db.scalar(
-            select(Folder).where(Folder.id == folder_id, Folder.owner_id == owner_id)
-        )
+        folder = get_folder(db=db, folder_id=folder_id, owner_id=owner_id)
 
         if folder is None:
             raise FolderNotFoundError("Folder not Found")
@@ -79,4 +77,4 @@ def list_files(
         .order_by(File.name)
     )
 
-    return db.scalars(statement).all()
+    return list(db.scalars(statement).all())

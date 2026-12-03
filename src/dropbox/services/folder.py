@@ -5,7 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dropbox.models import Folder
-from dropbox.services.exceptions import FolderAlreadyExists, FolderNotFoundError
+from dropbox.services.exceptions import (
+    FolderAlreadyExists,
+    FolderCycleError,
+    FolderNotFoundError,
+)
 
 logger = getLogger(__name__)
 
@@ -67,21 +71,22 @@ def list_folders(
     return list(db.scalars(statement).all())
 
 
-def get_breadcumbs(
+def get_breadcrumbs(
     db: Session, owner_id: UUID, folder_id: UUID | None = None
 ) -> list[Folder]:
     breadcrumbs: list[Folder] = []
     visited: set[UUID] = set()
 
     while folder_id is not None:
-        folder = get_folder(db=db, owner_id=owner_id, folder_id=folder_id)
 
         if folder_id in visited:
-            raise ValueError("Circular dependency")
+            raise FolderCycleError("Circular dependency")
+        
+        visited.add(folder_id)
+        folder = get_folder(db=db, owner_id=owner_id, folder_id=folder_id)
         breadcrumbs.append(folder)
 
         folder_id = folder.parent_id
-        visited.add(folder_id)
 
     breadcrumbs.reverse()
     return breadcrumbs

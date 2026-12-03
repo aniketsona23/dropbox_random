@@ -49,8 +49,10 @@ def get_folders(db: DBSession, user: CurrentUser, parent_id: UUID | None = None)
 def retrieve(folder_id: UUID, db: DBSession, user: CurrentUser):
     try:
         return get_folder(db=db, folder_id=folder_id, owner_id=user.id)
+
     except FolderNotFoundError as err:
         raise HTTPException(status_code=404, detail="Folder not found") from err
+
     except SQLAlchemyError as err:
         raise HTTPException(
             status_code=500, detail="Database Operation failed"
