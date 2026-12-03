@@ -61,7 +61,7 @@ def list_folders(
 
     statement = (
         select(Folder)
-        .where(Folder.owner_id == owner_id, Folder.id == parent_id)
+        .where(Folder.owner_id == owner_id, Folder.parent_id == parent_id)
         .order_by(Folder.name)
     )
     return list(db.scalars(statement).all())

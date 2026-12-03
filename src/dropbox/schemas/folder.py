@@ -25,9 +25,16 @@ class FolderCreate(BaseModel):
 
     @field_validator("name")
     @classmethod
-    def validate_folder_name(cls, value: str):
-        pattern = r"[^\x00.,\\/]+"
-        if not value or not value.strip() or re.fullmatch(pattern, value):
-            raise InvalidFileName()
+    def validate_folder_name(cls, value: str) -> str:
+        value = value.strip()
 
-        return value.strip()
+        if not value:
+            raise ValueError("Folder name cannot be empty")
+
+        if value in (".", ".."):
+            raise ValueError("Invalid folder name")
+
+        if any(char in value for char in ("/", "\\", "\x00")):
+            raise ValueError("Folder name contains invalid characters")
+
+        return value
