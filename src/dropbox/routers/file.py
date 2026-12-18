@@ -16,7 +16,13 @@ from dropbox.services.exceptions import (
     FileMetadataNotFound,
     FolderNotFoundError,
 )
-from dropbox.services.file import delete_file, get_file, move_file, rename_file, upload_file
+from dropbox.services.file import (
+    delete_file,
+    get_file,
+    move_file,
+    rename_file,
+    upload_file,
+)
 from dropbox.storage import local_storage
 from dropbox.storage.exceptions import FileTooLargeError
 
@@ -106,7 +112,7 @@ def rename(file_id: UUID, data: RenameRequest, user: CurrentUser, db: DBSession)
     try:
         return rename_file(db=db, owner_id=user.id, file_id=file_id, new_name=data.name)
 
-    except FileNotFoundError as err:
+    except FileAlreadyExists as err:
         raise HTTPException(status_code=409, detail="File name already exists") from err
 
     except FileMetadataNotFound as err:

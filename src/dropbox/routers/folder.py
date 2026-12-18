@@ -128,10 +128,10 @@ def move(folder_id: UUID, data: MoveRequest, user: CurrentUser, db: DBSession):
         raise HTTPException(status_code=500, detail="Invalid folder hierarchy") from err
 
 
-@folder_router.delete("/{folder_id}", response_model=Response, status_code=204)
+@folder_router.delete("/{folder_id}", response_class=Response, status_code=204)
 def delete(folder_id: UUID, user: CurrentUser, db: DBSession):
     try:
-        return delete_folder
+        delete_folder(db=db, folder_id=folder_id, owner_id=user.id)
     except FolderNotFoundError as err:
         raise HTTPException(
             status_code=404, detail="Folder not found in database"

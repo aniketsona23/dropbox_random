@@ -38,9 +38,9 @@ def delete_folder(db: Session, folder_id: UUID, owner_id: UUID) -> None:
 
     folders = get_subtree_folders(db, folder_id, owner_id)
     folder_ids = [folder.id for folder in folders]
-    files: list[File] = list(db.scalar(select(File).where(File.owner_id == owner_id,File.folder_id.in_(folder_ids))).all())
+    files: list[File] = list(db.scalars(select(File).where(File.owner_id == owner_id,File.folder_id.in_(folder_ids))).all())
    
-    files_keys: list[UUID] = [file.storage_key for file in files]
+    files_keys: list[str] = [file.storage_key for file in files]
 
     try:
         for file in files:
