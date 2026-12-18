@@ -1,5 +1,6 @@
+from uuid import UUID
+
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import UUID
 
 from dropbox.schemas.validators import validate_resource_name
 

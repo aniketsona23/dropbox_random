@@ -106,7 +106,7 @@ def rename(file_id: UUID, data: RenameRequest, user: CurrentUser, db: DBSession)
     try:
         return rename_file(db=db, owner_id=user.id, file_id=file_id, new_name=data.name)
 
-    except FileExistsError as err:
+    except FileNotFoundError as err:
         raise HTTPException(status_code=409, detail="File name already exists") from err
 
     except FileMetadataNotFound as err:
@@ -137,6 +137,11 @@ def move(file_id: UUID, data: MoveRequest, user: CurrentUser, db: DBSession):
     except FileMetadataNotFound as err:
         raise HTTPException(
             status_code=404, detail="File not found in database"
+        ) from err
+
+    except FolderNotFoundError as err:
+        raise HTTPException(
+            status_code=404, detail="Destination folder not found"
         ) from err
 
     except SQLAlchemyError as err:

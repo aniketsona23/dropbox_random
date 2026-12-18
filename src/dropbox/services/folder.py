@@ -129,8 +129,9 @@ def rename_folder(
 
 
 def move_folder(
-    db: Session, owner_id: UUID, folder_id: UUID, dest_id: UUID | None = None
+    db: Session, owner_id: UUID, folder_id: UUID, dest_id: UUID | None
 ) -> Folder:
+    does_exists = None
     try:
         folder = get_folder(db=db, folder_id=folder_id, owner_id=owner_id)
         if folder.parent_id == dest_id:
@@ -138,7 +139,7 @@ def move_folder(
 
         if dest_id is not None:
             ancestors = get_breadcrumbs(db=db, owner_id=owner_id, folder_id=dest_id)
-            if any(folder.id == folder_id for folder in ancestors):
+            if any(ancestor.id == folder_id for ancestor in ancestors):
                 raise InvalidFolderMove("Cannot move folder into it's subdirectories")
 
         does_exists = db.scalar(

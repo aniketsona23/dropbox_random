@@ -94,7 +94,7 @@ def rename_file(db: Session, owner_id: UUID, file_id: UUID, new_name: str) -> Fi
         )
 
         if does_exists:
-            raise FileExistsError()
+            raise FileNotFoundError()
 
         file.name = new_name
         db.commit()
@@ -110,20 +110,17 @@ def rename_file(db: Session, owner_id: UUID, file_id: UUID, new_name: str) -> Fi
     return file
 
 
-def move_file(
-    db: Session, owner_id: UUID, file_id: UUID, dest_id: UUID | None = None
-) -> File:
+def move_file(db: Session, owner_id: UUID, file_id: UUID, dest_id: UUID | None) -> File:
     does_exists = None
     try:
         file = get_file(db=db, file_id=file_id, owner_id=owner_id)
-        
 
         if dest_id is not None:
             get_folder(db=db, folder_id=dest_id, owner_id=owner_id)
 
         if file.folder_id == dest_id:
-                    return file
-        
+            return file
+
         does_exists = db.scalar(
             select(File.name).where(
                 File.owner_id == owner_id,
