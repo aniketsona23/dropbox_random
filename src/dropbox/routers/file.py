@@ -2,7 +2,7 @@ from logging import getLogger
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse as DownloadResponse
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -16,7 +16,7 @@ from dropbox.services.exceptions import (
     FileMetadataNotFound,
     FolderNotFoundError,
 )
-from dropbox.services.file import get_file, move_file, rename_file, upload_file
+from dropbox.services.file import delete_file, get_file, move_file, rename_file, upload_file
 from dropbox.storage import local_storage
 from dropbox.storage.exceptions import FileTooLargeError
 
@@ -148,3 +148,18 @@ def move(file_id: UUID, data: MoveRequest, user: CurrentUser, db: DBSession):
         raise HTTPException(
             status_code=500, detail="Database Operation Failed"
         ) from err
+
+@file_router.delete("/{file_id}",status_code=204,response_class=Response)
+def delete(file_id : UUID, user:CurrentUser,db:DBSession):
+    try:
+        delete_file(db,owner_id=user.id,file_id=file_id)
+    
+    except FileMetadataNotFound as err:
+            raise HTTPException(
+                status_code=404, detail="File not found in database"
+            ) from err
+    
+    except SQLAlchemyError as err:
+            raise HTTPException(
+                status_code=500, detail="Database Operation Failed"
+            ) from err

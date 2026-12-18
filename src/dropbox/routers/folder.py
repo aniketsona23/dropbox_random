@@ -1,12 +1,13 @@
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
 from dropbox.schemas.common import MoveRequest, RenameRequest
 from dropbox.schemas.folder import FolderCreate, FolderResponse
+from dropbox.services.deletion import delete_folder
 from dropbox.services.exceptions import (
     FolderAlreadyExists,
     FolderCycleError,
@@ -123,5 +124,21 @@ def move(folder_id: UUID, data: MoveRequest, user: CurrentUser, db: DBSession):
             status_code=500, detail="Database Operation Failed"
         ) from err
 
+    except FolderCycleError as err:
+        raise HTTPException(status_code=500, detail="Invalid folder hierarchy") from err
+
+
+@folder_router.delete("/{folder_id}", response_model=Response, status_code=204)
+def delete(folder_id: UUID, user: CurrentUser, db: DBSession):
+    try:
+        return delete_folder
+    except FolderNotFoundError as err:
+        raise HTTPException(
+            status_code=404, detail="Folder not found in database"
+        ) from err
+    except SQLAlchemyError as err:
+        raise HTTPException(
+            status_code=500, detail="Database Operation Failed"
+        ) from err
     except FolderCycleError as err:
         raise HTTPException(status_code=500, detail="Invalid folder hierarchy") from err

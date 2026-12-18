@@ -94,7 +94,7 @@ def rename_file(db: Session, owner_id: UUID, file_id: UUID, new_name: str) -> Fi
         )
 
         if does_exists:
-            raise FileNotFoundError()
+            raise FileAlreadyExists()
 
         file.name = new_name
         db.commit()
@@ -143,3 +143,26 @@ def move_file(db: Session, owner_id: UUID, file_id: UUID, dest_id: UUID | None) 
     db.refresh(file)
 
     return file
+
+
+def delete_file(db: Session, owner_id: UUID, file_id: UUID) -> None:
+
+    file = get_file(db, file_id, owner_id)
+
+    storage_key = file.storage_key
+
+    try:
+        db.delete(file)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    try:
+        local_storage.delete(storage_key)
+
+    except OSError:
+        logger.exception("Failed to clean up storage key : %s",storage_key)
+
+
+    logger.info("File metadata removed successfully!")
