@@ -12,6 +12,7 @@ from dropbox.storage import local_storage
 
 logger = getLogger(__name__)
 
+
 def get_subtree_folders(db: Session, folder_id: UUID, owner_id: UUID) -> list[Folder]:
     root = get_folder(db=db, folder_id=folder_id, owner_id=owner_id)
 
@@ -33,13 +34,20 @@ def get_subtree_folders(db: Session, folder_id: UUID, owner_id: UUID) -> list[Fo
     return folders
 
 
-
 def delete_folder(db: Session, folder_id: UUID, owner_id: UUID) -> None:
 
     folders = get_subtree_folders(db, folder_id, owner_id)
     folder_ids = [folder.id for folder in folders]
-    files: list[File] = list(db.scalars(select(File).where(File.owner_id == owner_id,File.folder_id.in_(folder_ids))).all())
-   
+    files: list[File] = list(
+        db.scalars(
+            select(File).where(
+                File.owner_id == owner_id,
+                File.folder_id.in_(folder_ids),
+                File.deleted_at.is_not(None),
+            )
+        ).all()
+    )
+
     files_keys: list[str] = [file.storage_key for file in files]
 
     try:
@@ -60,6 +68,4 @@ def delete_folder(db: Session, folder_id: UUID, owner_id: UUID) -> None:
         try:
             local_storage.delete(storage_key)
         except OSError:
-            logger.exception("Failed to cleanup storage key : %s",storage_key)
-
-
+            logger.exception("Failed to cleanup storage key : %s", storage_key)

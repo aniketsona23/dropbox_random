@@ -52,7 +52,11 @@ def upload_file(
 
 
 def get_file(db: Session, file_id: UUID, owner_id: UUID) -> File:
-    file = db.scalar(select(File).where(File.id == file_id, File.owner_id == owner_id))
+    file = db.scalar(
+        select(File).where(
+            File.id == file_id, File.owner_id == owner_id, File.deleted_at.is_not(None)
+        )
+    )
 
     if file is None:
         raise FileMetadataNotFound()
@@ -70,7 +74,11 @@ def list_files(
 
     statement = (
         select(File)
-        .where(File.owner_id == owner_id, File.folder_id == folder_id)
+        .where(
+            File.owner_id == owner_id,
+            File.folder_id == folder_id,
+            File.deleted_at.is_not(None),
+        )
         .order_by(File.name)
     )
 
@@ -90,6 +98,7 @@ def rename_file(db: Session, owner_id: UUID, file_id: UUID, new_name: str) -> Fi
                 File.folder_id == file.folder_id,
                 File.name == new_name,
                 File.id != file.id,
+                File.deleted_at.is_not(None),
             )
         )
 
@@ -127,6 +136,7 @@ def move_file(db: Session, owner_id: UUID, file_id: UUID, dest_id: UUID | None) 
                 File.folder_id == dest_id,
                 File.name == file.name,
                 File.id != file.id,
+                File.deleted_at.is_not(None),
             )
         )
 
@@ -162,7 +172,6 @@ def delete_file(db: Session, owner_id: UUID, file_id: UUID) -> None:
         local_storage.delete(storage_key)
 
     except OSError:
-        logger.exception("Failed to clean up storage key : %s",storage_key)
-
+        logger.exception("Failed to clean up storage key : %s", storage_key)
 
     logger.info("File metadata removed successfully!")
