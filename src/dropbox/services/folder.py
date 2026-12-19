@@ -27,7 +27,7 @@ def create_folder(
             Folder.name == foldername,
             Folder.owner_id == owner_id,
             Folder.parent_id == parent_id,
-            Folder.deleted_at.is_not(None),
+            Folder.deleted_at.is_(None),
         )
     )
 
@@ -53,7 +53,7 @@ def get_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder:
         select(Folder).where(
             Folder.id == folder_id,
             Folder.owner_id == owner_id,
-            Folder.deleted_at.is_not(None),
+            Folder.deleted_at.is_(None),
         )
     )
 
@@ -74,7 +74,7 @@ def list_folders(
         .where(
             Folder.owner_id == owner_id,
             Folder.parent_id == parent_id,
-            Folder.deleted_at.is_not(None),
+            Folder.deleted_at.is_(None),
         )
         .order_by(Folder.name)
     )
@@ -116,7 +116,7 @@ def rename_folder(
                 Folder.parent_id == folder.parent_id,
                 Folder.name == new_name,
                 Folder.id != folder.id,
-                Folder.deleted_at.is_not(None),
+                Folder.deleted_at.is_(None),
             )
         )
 
@@ -158,7 +158,7 @@ def move_folder(
                 Folder.parent_id == dest_id,
                 Folder.name == folder.name,
                 Folder.id != folder.id,
-                Folder.deleted_at.is_not(None),
+                Folder.deleted_at.is_(None),
             )
         )
 

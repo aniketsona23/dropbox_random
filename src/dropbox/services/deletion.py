@@ -43,7 +43,7 @@ def delete_folder(db: Session, folder_id: UUID, owner_id: UUID) -> None:
             select(File).where(
                 File.owner_id == owner_id,
                 File.folder_id.in_(folder_ids),
-                File.deleted_at.is_not(None),
+                File.deleted_at.is_(None),
             )
         ).all()
     )

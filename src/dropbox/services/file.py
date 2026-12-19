@@ -54,7 +54,7 @@ def upload_file(
 def get_file(db: Session, file_id: UUID, owner_id: UUID) -> File:
     file = db.scalar(
         select(File).where(
-            File.id == file_id, File.owner_id == owner_id, File.deleted_at.is_not(None)
+            File.id == file_id, File.owner_id == owner_id, File.deleted_at.is_(None)
         )
     )
 
@@ -77,7 +77,7 @@ def list_files(
         .where(
             File.owner_id == owner_id,
             File.folder_id == folder_id,
-            File.deleted_at.is_not(None),
+            File.deleted_at.is_(None),
         )
         .order_by(File.name)
     )
@@ -98,7 +98,7 @@ def rename_file(db: Session, owner_id: UUID, file_id: UUID, new_name: str) -> Fi
                 File.folder_id == file.folder_id,
                 File.name == new_name,
                 File.id != file.id,
-                File.deleted_at.is_not(None),
+                File.deleted_at.is_(None),
             )
         )
 
@@ -136,7 +136,7 @@ def move_file(db: Session, owner_id: UUID, file_id: UUID, dest_id: UUID | None) 
                 File.folder_id == dest_id,
                 File.name == file.name,
                 File.id != file.id,
-                File.deleted_at.is_not(None),
+                File.deleted_at.is_(None),
             )
         )
 
