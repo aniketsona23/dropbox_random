@@ -7,7 +7,6 @@ from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
 from dropbox.schemas.common import MoveRequest, RenameRequest
 from dropbox.schemas.folder import FolderCreate, FolderResponse
-from dropbox.services.deletion import delete_folder
 from dropbox.services.exceptions import (
     FolderAlreadyExists,
     FolderCycleError,
@@ -21,6 +20,7 @@ from dropbox.services.folder import (
     move_folder,
     rename_folder,
 )
+from dropbox.services.trash import trash_folder
 
 folder_router = APIRouter(prefix="/folders", tags=["Folders"])
 
@@ -131,7 +131,7 @@ def move(folder_id: UUID, data: MoveRequest, user: CurrentUser, db: DBSession):
 @folder_router.delete("/{folder_id}", response_class=Response, status_code=204)
 def delete(folder_id: UUID, user: CurrentUser, db: DBSession):
     try:
-        delete_folder(db=db, folder_id=folder_id, owner_id=user.id)
+        trash_folder(db=db, folder_id=folder_id, owner_id=user.id)
     except FolderNotFoundError as err:
         raise HTTPException(
             status_code=404, detail="Folder not found in database"

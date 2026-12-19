@@ -17,12 +17,12 @@ from dropbox.services.exceptions import (
     FolderNotFoundError,
 )
 from dropbox.services.file import (
-    delete_file,
     get_file,
     move_file,
     rename_file,
     upload_file,
 )
+from dropbox.services.trash import trash_file
 from dropbox.storage import local_storage
 from dropbox.storage.exceptions import FileTooLargeError
 
@@ -155,17 +155,18 @@ def move(file_id: UUID, data: MoveRequest, user: CurrentUser, db: DBSession):
             status_code=500, detail="Database Operation Failed"
         ) from err
 
-@file_router.delete("/{file_id}",status_code=204,response_class=Response)
-def delete(file_id : UUID, user:CurrentUser,db:DBSession):
+
+@file_router.delete("/{file_id}", status_code=204, response_class=Response)
+def delete(file_id: UUID, user: CurrentUser, db: DBSession):
     try:
-        delete_file(db,owner_id=user.id,file_id=file_id)
-    
+        trash_file(db, owner_id=user.id, file_id=file_id)
+
     except FileMetadataNotFound as err:
-            raise HTTPException(
-                status_code=404, detail="File not found in database"
-            ) from err
-    
+        raise HTTPException(
+            status_code=404, detail="File not found in database"
+        ) from err
+
     except SQLAlchemyError as err:
-            raise HTTPException(
-                status_code=500, detail="Database Operation Failed"
-            ) from err
+        raise HTTPException(
+            status_code=500, detail="Database Operation Failed"
+        ) from err
