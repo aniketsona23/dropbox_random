@@ -6,6 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dropbox.models import File
+from dropbox.models.folders import Folder
+from dropbox.schemas.trash import TrashResponse
 from dropbox.services.deletion import get_subtree_folders
 from dropbox.services.file import get_file
 
@@ -59,3 +61,50 @@ def trash_folder(db: Session, owner_id: UUID, folder_id: UUID) -> None:
         raise
 
     logger.info("Folder moved to trash successfully")
+
+
+def list_trash(db: Session, owner_id: UUID):
+    deleted_folders = list(
+        db.scalars(
+            select(Folder)
+            .where(Folder.owner_id == owner_id, Folder.deleted_at.is_not(None))
+            .order_by(Folder.deleted_at.desc())
+        ).all()
+    )
+    deleted_folder_map: dict[UUID, Folder] = {
+        folder.id: folder for folder in deleted_folders
+    }
+
+    deleted_files = list(
+        db.scalars(
+            select(File)
+            .where(File.owner_id == owner_id, File.deleted_at.is_not(None))
+            .order_by(File.deleted_at.desc())
+        ).all()
+    )
+
+    to_return_files = []
+    to_return_folders = []
+
+    for file in deleted_files:
+        parent_folder = deleted_folder_map.get(file.folder_id)
+        if (
+            parent_folder is not None
+            and parent_folder.trash_batch_id == file.trash_batch_id
+        ):
+            continue
+
+        to_return_files.append(file)
+
+    for del_fold in deleted_folders:
+        parent_folder = deleted_folder_map.get(del_fold.parent_id)
+
+        if (
+            parent_folder is not None
+            and parent_folder.trash_batch_id == del_fold.trash_batch_id
+        ):
+            continue
+
+        to_return_folders.append(del_fold)
+
+    return TrashResponse(files=to_return_files, folders=to_return_folders)

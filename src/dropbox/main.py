@@ -9,6 +9,7 @@ from dropbox.routers import (
     file_router,
     folder_router,
     health_router,
+    trash_router,
 )
 
 setup_logging()
@@ -30,5 +31,6 @@ api_router.include_router(auth_router)
 api_router.include_router(file_router)
 api_router.include_router(folder_router)
 api_router.include_router(explorer_router)
+api_router.include_router(trash_router)
 
 app.include_router(api_router)
