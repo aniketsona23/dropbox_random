@@ -1,7 +1,7 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import UUID
 
 from dropbox.schemas.file import FileResponse
 from dropbox.schemas.folder import FolderResponse

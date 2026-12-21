@@ -9,6 +9,7 @@ from dropbox.models import File
 from dropbox.models.folders import Folder
 from dropbox.schemas.trash import TrashResponse
 from dropbox.services.deletion import get_subtree_folders
+from dropbox.services.exceptions import FileMetadataNotFound, FolderNotFoundError
 from dropbox.services.file import get_file
 
 logger = getLogger(__name__)
@@ -63,7 +64,7 @@ def trash_folder(db: Session, owner_id: UUID, folder_id: UUID) -> None:
     logger.info("Folder moved to trash successfully")
 
 
-def list_trash(db: Session, owner_id: UUID):
+def list_trash(db: Session, owner_id: UUID) -> TrashResponse:
     deleted_folders = list(
         db.scalars(
             select(Folder)
@@ -108,3 +109,32 @@ def list_trash(db: Session, owner_id: UUID):
         to_return_folders.append(del_fold)
 
     return TrashResponse(files=to_return_files, folders=to_return_folders)
+
+
+def get_trashed_file(db: Session, file_id: UUID, owner_id: UUID) -> File:
+
+    file = db.scalar(
+        select(File).where(
+            File.id == file_id, File.owner_id == owner_id, File.deleted_at.is_not(None)
+        )
+    )
+
+    if file is None:
+        raise FileMetadataNotFound()
+
+    return file
+
+
+def get_trashed_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder:
+    folder = db.scalar(
+        select(Folder).where(
+            Folder.id == folder_id,
+            Folder.owner_id == owner_id,
+            Folder.deleted_at.is_not(None),
+        )
+    )
+
+    if folder is None:
+        raise FolderNotFoundError()
+
+    return folder
