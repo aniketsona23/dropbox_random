@@ -20,3 +20,11 @@ class FolderCycleError(Exception):
 
 class InvalidFolderMove(Exception):
     pass
+
+
+class ParentFolderTrashed(Exception):
+    pass
+
+
+class InvalidRestoreOperation(Exception):
+    pass

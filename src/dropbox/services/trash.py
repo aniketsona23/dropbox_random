@@ -7,10 +7,19 @@ from sqlalchemy.orm import Session
 
 from dropbox.models import File
 from dropbox.models.folders import Folder
+from dropbox.routers.exceptions import FilePhysicalNotFound
 from dropbox.schemas.trash import TrashResponse
 from dropbox.services.deletion import get_subtree_folders
-from dropbox.services.exceptions import FileMetadataNotFound, FolderNotFoundError
+from dropbox.services.exceptions import (
+    FileAlreadyExists,
+    FileMetadataNotFound,
+    FolderAlreadyExists,
+    FolderNotFoundError,
+    InvalidRestoreOperation,
+    ParentFolderTrashed,
+)
 from dropbox.services.file import get_file
+from dropbox.storage import local_storage
 
 logger = getLogger(__name__)
 
@@ -136,5 +145,132 @@ def get_trashed_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder:
 
     if folder is None:
         raise FolderNotFoundError()
+
+    return folder
+
+
+def validate_parent_deleted(
+    db: Session, trash_batch_id: UUID, owner_id: UUID, parent_id: UUID | None = None
+) -> bool:
+    if parent_id is None:
+        return
+
+    parent_folder = db.scalar(
+        select(Folder).where(Folder.owner_id == owner_id, Folder.id == parent_id)
+    )
+
+    if parent_folder is None:
+        raise FolderNotFoundError()
+
+    if parent_folder.deleted_at is not None:
+        if parent_folder.trash_batch_id == trash_batch_id:
+            raise InvalidRestoreOperation(
+                "Restore the root folder of this batch first."
+            )
+
+        raise ParentFolderTrashed("Restore parent folder first")
+
+
+def restore_trash_file(db: Session, file_id: UUID, owner_id: UUID) -> File:
+    file = get_trashed_file(db=db, file_id=file_id, owner_id=owner_id)
+
+    validate_parent_deleted(
+        db=db,
+        trash_batch_id=file.trash_batch_id,
+        owner_id=owner_id,
+        parent_id=file.folder_id,
+    )
+
+    existing_file = db.scalar(
+        select(File.id).where(
+            File.name == file.name,
+            File.folder_id == file.folder_id,
+            File.owner_id == owner_id,
+            File.deleted_at.is_(None),
+        )
+    )
+
+    if existing_file is not None:
+        raise FileAlreadyExists("File name already exists")
+
+    if not local_storage.exists(file.storage_key):
+        raise FilePhysicalNotFound()
+
+    try:
+        file.deleted_at = None
+        file.trash_batch_id = None
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(file)
+    logger.info("File restored successfully")
+
+    return file
+
+
+def restore_trash_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder:
+    folder = get_trashed_folder(db=db, folder_id=folder_id, owner_id=owner_id)
+
+    batch_id = folder.trash_batch_id
+    if batch_id is None:
+        raise InvalidRestoreOperation("Missing batch ID")
+
+    validate_parent_deleted(
+        db=db,
+        trash_batch_id=folder.trash_batch_id,
+        owner_id=owner_id,
+        parent_id=folder.parent_id,
+    )
+
+    existing_folder = db.scalar(
+        select(Folder).where(
+            Folder.owner_id == owner_id,
+            Folder.parent_id == folder.parent_id,
+            Folder.name == folder.name,
+            Folder.deleted_at.is_(None),
+        )
+    )
+
+    if existing_folder is not None:
+        raise FolderAlreadyExists()
+
+    restored_folders = list(
+        db.scalars(
+            select(Folder).where(
+                Folder.owner_id == owner_id,
+                Folder.trash_batch_id == batch_id,
+                Folder.deleted_at.is_not(None),
+            )
+        ).all()
+    )
+
+    restored_files = list(
+        db.scalars(
+            select(File).where(
+                File.owner_id == owner_id,
+                File.trash_batch_id == batch_id,
+                File.deleted_at.is_not(None),
+            )
+        ).all()
+    )
+
+    try:
+        for folder in restored_folders:
+            folder.trash_batch_id = None
+            folder.deleted_at = None
+
+        for file in restored_files:
+            file.trash_batch_id = None
+            file.deleted_at = None
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise
+
+    db.refresh(folder)
+    logger.info("Restored Folder successfully")
 
     return folder
