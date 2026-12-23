@@ -5,19 +5,17 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from dropbox.models import File
-from dropbox.models.folders import Folder
-from dropbox.routers.exceptions import FilePhysicalNotFound
-from dropbox.schemas.trash import TrashResponse
-from dropbox.services.deletion import get_subtree_folders
-from dropbox.services.exceptions import (
+from dropbox.exception.file import (
     FileAlreadyExists,
     FileMetadataNotFound,
-    FolderAlreadyExists,
-    FolderNotFoundError,
-    InvalidRestoreOperation,
-    ParentFolderTrashed,
+    FilePhysicalNotFound,
 )
+from dropbox.exception.folder import FolderAlreadyExists, FolderNotFoundError
+from dropbox.exception.trash import InvalidRestoreOperation, ParentFolderTrashed
+from dropbox.models import File
+from dropbox.models.folders import Folder
+from dropbox.schemas.trash import TrashResponse
+from dropbox.services.deletion import get_subtree_folders
 from dropbox.services.file import get_file
 from dropbox.storage import local_storage
 
@@ -151,7 +149,7 @@ def get_trashed_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder:
 
 def validate_parent_deleted(
     db: Session, trash_batch_id: UUID, owner_id: UUID, parent_id: UUID | None = None
-) -> bool:
+) -> None:
     if parent_id is None:
         return
 
@@ -210,24 +208,24 @@ def restore_trash_file(db: Session, file_id: UUID, owner_id: UUID) -> File:
 
 
 def restore_trash_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder:
-    folder = get_trashed_folder(db=db, folder_id=folder_id, owner_id=owner_id)
+    curr_folder = get_trashed_folder(db=db, folder_id=folder_id, owner_id=owner_id)
 
-    batch_id = folder.trash_batch_id
+    batch_id = curr_folder.trash_batch_id
     if batch_id is None:
         raise InvalidRestoreOperation("Missing batch ID")
 
     validate_parent_deleted(
         db=db,
-        trash_batch_id=folder.trash_batch_id,
+        trash_batch_id=curr_folder.trash_batch_id,
         owner_id=owner_id,
-        parent_id=folder.parent_id,
+        parent_id=curr_folder.parent_id,
     )
 
     existing_folder = db.scalar(
         select(Folder).where(
             Folder.owner_id == owner_id,
-            Folder.parent_id == folder.parent_id,
-            Folder.name == folder.name,
+            Folder.parent_id == curr_folder.parent_id,
+            Folder.name == curr_folder.name,
             Folder.deleted_at.is_(None),
         )
     )
@@ -261,6 +259,11 @@ def restore_trash_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder
             folder.deleted_at = None
 
         for file in restored_files:
+            if not local_storage.exists(file.storage_key):
+                raise FilePhysicalNotFound()
+
+            if not file.trash_batch_id:
+                raise InvalidRestoreOperation("Missing batch_id for file ")
             file.trash_batch_id = None
             file.deleted_at = None
 
@@ -270,7 +273,7 @@ def restore_trash_folder(db: Session, folder_id: UUID, owner_id: UUID) -> Folder
         db.rollback()
         raise
 
-    db.refresh(folder)
+    db.refresh(curr_folder)
     logger.info("Restored Folder successfully")
 
-    return folder
+    return curr_folder

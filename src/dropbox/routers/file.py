@@ -8,14 +8,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
-from dropbox.routers.exceptions import FilePhysicalNotFound
-from dropbox.schemas.common import MoveRequest, RenameRequest
-from dropbox.schemas.file import FileResponse
-from dropbox.services.exceptions import (
+from dropbox.exception.file import (
     FileAlreadyExists,
     FileMetadataNotFound,
-    FolderNotFoundError,
+    FilePhysicalNotFound,
+    FileTooLargeError,
 )
+from dropbox.exception.folder import FolderNotFoundError
+from dropbox.schemas.common import MoveRequest, RenameRequest
+from dropbox.schemas.file import FileResponse
 from dropbox.services.file import (
     get_file,
     move_file,
@@ -24,7 +25,6 @@ from dropbox.services.file import (
 )
 from dropbox.services.trash import trash_file
 from dropbox.storage import local_storage
-from dropbox.storage.exceptions import FileTooLargeError
 
 logger = getLogger(__name__)
 

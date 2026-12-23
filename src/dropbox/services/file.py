@@ -5,8 +5,8 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from dropbox.exception.file import FileAlreadyExists, FileMetadataNotFound
 from dropbox.models import File
-from dropbox.services.exceptions import FileAlreadyExists, FileMetadataNotFound
 from dropbox.services.folder import get_folder
 from dropbox.storage import local_storage
 

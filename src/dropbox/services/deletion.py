@@ -4,9 +4,9 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from dropbox.exception.folder import FolderCycleError
 from dropbox.models.files import File
 from dropbox.models.folders import Folder
-from dropbox.services.exceptions import FolderCycleError
 from dropbox.services.folder import get_folder, list_folders
 from dropbox.storage import local_storage
 

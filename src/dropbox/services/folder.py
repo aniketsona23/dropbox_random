@@ -4,13 +4,13 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from dropbox.models import Folder
-from dropbox.services.exceptions import (
+from dropbox.exception.folder import (
     FolderAlreadyExists,
     FolderCycleError,
     FolderNotFoundError,
     InvalidFolderMove,
 )
+from dropbox.models import Folder
 
 logger = getLogger(__name__)
 

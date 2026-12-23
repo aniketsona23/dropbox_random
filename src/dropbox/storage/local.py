@@ -2,7 +2,7 @@ from pathlib import Path
 from typing import BinaryIO
 from uuid import UUID
 
-from dropbox.storage.exceptions import FileTooLargeError
+from dropbox.exception.file import FileTooLargeError
 
 
 class LocalStorage:

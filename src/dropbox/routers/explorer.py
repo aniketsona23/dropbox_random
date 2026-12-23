@@ -5,8 +5,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
+from dropbox.exception.folder import FolderCycleError, FolderNotFoundError
 from dropbox.schemas.explorer import ExplorerResponse
-from dropbox.services.exceptions import FolderCycleError, FolderNotFoundError
 from dropbox.services.explorer import get_directory_contents
 
 explorer_router = APIRouter(prefix="/explorer", tags=["Explorer"])

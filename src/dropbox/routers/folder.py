@@ -5,14 +5,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from dropbox.database import DBSession
 from dropbox.dependencies import CurrentUser
-from dropbox.schemas.common import MoveRequest, RenameRequest
-from dropbox.schemas.folder import FolderCreate, FolderResponse
-from dropbox.services.exceptions import (
+from dropbox.exception.folder import (
     FolderAlreadyExists,
     FolderCycleError,
     FolderNotFoundError,
     InvalidFolderMove,
 )
+from dropbox.schemas.common import MoveRequest, RenameRequest
+from dropbox.schemas.folder import FolderCreate, FolderResponse
 from dropbox.services.folder import (
     create_folder,
     get_folder,
